@@ -1,0 +1,10 @@
+{
+  "name": "codealpha_eventregistrationsystem",
+  "version": "1.0.0",
+  "description": "CodeAlpha Backend Development Task 2 - Event Registration System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  }
+}

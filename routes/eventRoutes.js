@@ -3,7 +3,7 @@ const {
   createEvent,
   getAllEvents,
   getEventById,
-} = require("../controllers/eventController");
+} = require("../controllers/eventController")
 
 const router = express.Router();
 

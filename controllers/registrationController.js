@@ -1,79 +1,67 @@
-const Event = require("../models/Event");
 const Registration = require("../models/Registration");
+const Event = require("../models/Event");
 
-// Register user for an event
+// Register for an event
 const registerForEvent = async (req, res) => {
   try {
-    const { userName, userEmail, eventId } = req.body;
+    const { userName, userEmail, event } = req.body;
 
-    if (!userName || !userEmail || !eventId) {
+    if (!userName || !userEmail || !event) {
       return res.status(400).json({
         success: false,
-        message: "userName, userEmail, and eventId are required",
+        message: "userName, userEmail and event are required",
       });
     }
 
-    const event = await Event.findById(eventId);
+    const eventDoc = await Event.findById(event);
 
-    if (!event) {
+    if (!eventDoc) {
       return res.status(404).json({
         success: false,
         message: "Event not found",
       });
     }
 
-    if (event.registeredCount >= event.capacity) {
-      return res.status(400).json({
-        success: false,
-        message: "Event is full. No seats available",
-      });
-    }
-
-    const existingRegistration = await Registration.findOne({
-      userEmail: userEmail.toLowerCase(),
-      event: eventId,
+    const activeCount = await Registration.countDocuments({
+      event,
       status: "registered",
     });
 
-    if (existingRegistration) {
+    if (activeCount >= eventDoc.capacity) {
       return res.status(400).json({
         success: false,
-        message: "User already registered for this event",
+        message: "Event is fully booked",
       });
     }
 
     const registration = await Registration.create({
       userName,
       userEmail,
-      event: eventId,
-      status: "registered",
+      event,
     });
-
-    event.registeredCount += 1;
-    await event.save();
 
     res.status(201).json({
       success: true,
-      message: "Registration successful",
+      message: "Registered successfully",
       data: registration,
     });
   } catch (error) {
     if (error.code === 11000) {
       return res.status(400).json({
         success: false,
-        message: "Duplicate registration is not allowed",
+        message: "You have already registered for this event",
       });
     }
 
     res.status(500).json({
       success: false,
-      message: "Registration failed",
+      message: "Failed to register for event",
       error: error.message,
     });
   }
 };
 
-// View all registrations by user email
+// Get all registrations for a user by email
 const getUserRegistrations = async (req, res) => {
   try {
     const { email } = req.params;
@@ -96,7 +84,7 @@ const getUserRegistrations = async (req, res) => {
   }
 };
 
-// Cancel registration
+// Cancel a registration
 const cancelRegistration = async (req, res) => {
   try {
     const registration = await Registration.findById(req.params.id);
@@ -108,21 +96,8 @@ const cancelRegistration = async (req, res) => {
       });
     }
 
-    if (registration.status === "cancelled") {
-      return res.status(400).json({
-        success: false,
-        message: "Registration already cancelled",
-      });
-    }
-
     registration.status = "cancelled";
     await registration.save();
-
-    const event = await Event.findById(registration.event);
-    if (event && event.registeredCount > 0) {
-      event.registeredCount -= 1;
-      await event.save();
-    }
 
     res.status(200).json({
       success: true,
